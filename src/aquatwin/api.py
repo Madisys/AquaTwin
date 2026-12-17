@@ -2,15 +2,25 @@ from datetime import datetime
 from typing import Literal
 from uuid import UUID
 
-from fastapi import FastAPI, HTTPException
-from pydantic import BaseModel, Field
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from .quality import assess_observation
 
 app = FastAPI(title="AquaTwin AT-MORT-001 API", version="0.1.0")
 
 
+@app.exception_handler(RequestValidationError)
+async def invalid_request(request: Request, exc: RequestValidationError) -> JSONResponse:
+    # Never echo input values, unknown field names, or request bodies.
+    return JSONResponse(status_code=422, content={"detail": "invalid_synthetic_observation"})
+
+
 class ObservationIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     cage_id: UUID
     cohort_id: UUID | None = None
     observed_at: datetime
@@ -18,7 +28,14 @@ class ObservationIn(BaseModel):
     value: float
     unit: str = Field(min_length=1, max_length=40)
     source_id: str = Field(min_length=1, max_length=200)
-    synthetic: bool = False
+    synthetic: Literal[True] = Field(description="Required: this demo accepts synthetic observations only.")
+
+    @field_validator("synthetic", mode="before")
+    @classmethod
+    def require_explicit_synthetic_marker(cls, value: object) -> bool:
+        if value is not True:
+            raise ValueError("synthetic must be the literal JSON boolean true")
+        return True
 
 
 class ObservationAccepted(BaseModel):
@@ -26,7 +43,7 @@ class ObservationAccepted(BaseModel):
     quality_flag: Literal["PASS", "REVIEW"]
     data_quality_score: float
     reasons: list[str]
-    synthetic: bool
+    synthetic: Literal[True]
 
 
 @app.get("/health")

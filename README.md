@@ -22,3 +22,7 @@ Primer MVP: anticipar incrementos anormales de mortalidad por jaula con horizont
 ## Estado
 
 Bootstrap técnico de AT-MORT-001 en desarrollo.
+
+### Límite del entorno de demostración
+
+`POST /v1/observations` exige el marcador JSON booleano `"synthetic": true`. No acepta observaciones operacionales ni responde con los valores rechazados. El marcador no certifica el origen: no enviar datos reales a esta instancia. La ingestión real requiere autenticación, autorización por empresa/centro, atribución de fuente y validación de retención antes de activarse.
